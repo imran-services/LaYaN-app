@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TV Malaysia Dashboard</title>
+    <style>
+        body { background: #121212; color: #fff; font-family: sans-serif; padding: 15px; margin: 0; }
+        .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 15px; }
+        @media (max-width: 768px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+        .card { background: #1e1e1e; padding: 8px; border-radius: 8px; text-align: center; position: relative; }
+        .card img { width: 100%; aspect-ratio: 16/9; object-fit: contain; border-radius: 4px; }
+        .fav-btn { position: absolute; top: 5px; right: 5px; cursor: pointer; background: rgba(0,0,0,0.6); border: none; border-radius: 50%; padding: 5px; }
+        select { width: 100%; padding: 12px; background: #1e1e1e; color: #fff; border: 1px solid #333; border-radius: 8px; font-size: 1rem; }
+        .channel-name { font-size: 0.75rem; margin-top: 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    </style>
+</head>
+<body>
+
+    <select id="genre-filter" onchange="saveAndRender()">
+        <option value="All">All Categories</option>
+        <option value="Favorites">⭐ My Favorites</option>
+        <option value="General Entertainment (Malay)">General Entertainment (Malay)</option>
+        <option value="Sports">Sports</option>
+        <option value="Movies & Premium Entertainment">Movies & Premium Entertainment</option>
+        <option value="Korean & Asian Entertainment">Korean & Asian Entertainment</option>
+        <option value="Documentary & Knowledge">Documentary & Knowledge</option>
+        <option value="Lifestyle, Home & Food">Lifestyle, Home & Food</option>
+        <option value="Education">Education</option>
+        <option value="News">News</option>
+        <option value="Chinese Entertainment">Chinese Entertainment</option>
+        <option value="Hindi Entertainment">Hindi Entertainment</option>
+        <option value="Tamil Entertainment">Tamil Entertainment</option>
+        <option value="Kids & Family">Kids & Family</option>
+    </select>
+
+    <div id="grid" class="grid"></div>
+
+    <script>
+        let allChannels = [];
+
+        fetch('/api/channels')
+            .then(r => r.json())
+            .then(data => {
+                allChannels = data;
+                const savedGenre = localStorage.getItem('selectedGenre') || 'All';
+                document.getElementById('genre-filter').value = savedGenre;
+                render();
+            });
+
+        function saveAndRender() {
+            localStorage.setItem('selectedGenre', document.getElementById('genre-filter').value);
+            render();
+        }
+
+        function toggleFav(name) {
+            let favs = JSON.parse(localStorage.getItem('favs') || '[]');
+            favs.includes(name) ? favs = favs.filter(n => n !== name) : favs.push(name);
+            localStorage.setItem('favs', JSON.stringify(favs));
+            render();
+        }
+
+        function render() {
+            const genre = document.getElementById('genre-filter').value;
+            const favs = JSON.parse(localStorage.getItem('favs') || '[]');
+            const grid = document.getElementById('grid');
+            
+            const filtered = (genre === 'Favorites') ? allChannels.filter(c => favs.includes(c.name)) :
+                             (genre === 'All') ? allChannels : allChannels.filter(c => c.category === genre);
+
+            grid.innerHTML = filtered.map(c => `
+                <div class="card">
+                    <button class="fav-btn" onclick="toggleFav('${c.name}')">${favs.includes(c.name) ? '⭐' : '🤍'}</button>
+                    <a href="${c.link}" style="text-decoration:none; color:white;">
+                        <img src="${c.logo}" onerror="this.src='https://via.placeholder.com/100'">
+                        <div class="channel-name">${c.name}</div>
+                    </a>
+                </div>
+            `).join('');
+        }
+    </script>
+</body>
+</html>
